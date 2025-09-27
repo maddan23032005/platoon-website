@@ -29,7 +29,7 @@ from numpy import random
 
 # --- Configuration for Dashboard Connection ---
 # This URL must match the endpoint on your server.js file
-SERVER_URL = 'https://carla-platooning-dashboard.onrender.com/'
+SERVER_URL = 'http://localhost:8080/data'
 # How often to send data to the dashboard (in seconds)
 UPDATE_FREQUENCY = 1.0 
 # ---------------------------------------------
