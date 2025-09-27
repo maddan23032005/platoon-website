@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Vehicle Platooning Dashboard</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@400;500&family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the F1 theme */
+        body { font-family: 'Inter', sans-serif; background-color: #000000; color: #e2e8f0; overflow-x: hidden; }
+        #heroSection { position: relative; overflow: hidden; height: calc(100vh - 80px); }
+        .hero-overlay { background-color: rgba(0, 0, 0, 0.6); }
+        .hero-title { font-family: 'Orbitron', sans-serif; animation: flicker 3s infinite alternate; }
+        @keyframes flicker { 0%, 18%, 22%, 25%, 53%, 57%, 100% { text-shadow: 0 0 4px #fff, 0 0 11px #fff, 0 0 19px #fff, 0 0 40px #f00, 0 0 80px #f00, 0 0 90px #f00, 0 0 100px #f00, 0 0 150px #f00; } 20%, 24%, 55% { text-shadow: none; } }
+        .glass-card { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.5); transition: all 0.3s ease; }
+        .glass-card:hover { border-color: rgba(239, 68, 68, 0.5); box-shadow: 0 0 20px rgba(239, 68, 68, 0.15); }
+        ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background: #0a0f1f; } ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; } ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeInUp 0.6s ease-out forwards; }
+        @keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+        .pulse-live { animation: pulse-live 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        .tech-logo-container { transition: transform 0.3s ease, filter 0.3s ease; cursor: pointer; }
+        .tech-logo-container:hover { transform: scale(1.1); filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.7)); }
+        .tech-desc { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-out, opacity 0.5s ease-out; opacity: 0;}
+        .tech-desc.visible { max-height: 500px; opacity: 1; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="startOverlay" class="fixed inset-0 z-50 bg-black flex flex-col justify-center items-center text-center p-4 cursor-pointer transition-opacity duration-500">
+        <h1 class="text-4xl font-bold text-white mb-4" style="font-family: 'Orbitron', sans-serif;">Welcome</h1>
+        <p class="text-xl text-slate-300 animate-pulse">Click anywhere to begin the experience</p>
+    </div>
+
+    <audio id="backgroundAudio" loop preload="auto"><source src="./f1_car_sound.mp3" type="audio/mpeg"></audio>
+
+    <header class="sticky top-0 z-30 w-full py-4 px-4 sm:px-6 lg:px-8 bg-black/50 backdrop-blur-sm opacity-0 transition-opacity duration-1000">
+        <div class="max-w-7xl mx-auto flex items-center justify-center relative">
+            <h2 id="homeBtn" class="text-2xl font-bold text-white cursor-pointer" style="font-family: 'Orbitron', sans-serif;">graVITas'25</h2>
+            <div id="connectionStatus" class="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-2 text-sm hidden">
+                <span id="statusIndicator" class="w-3 h-3 rounded-full bg-gray-500"></span>
+                <span id="statusText" class="text-slate-300"></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="relative z-10">
+        <section id="heroSection" class="flex items-start justify-center text-center opacity-0 transition-opacity duration-1000 pt-24">
+            <video autoplay loop muted playsinline class="absolute z-0 top-1/2 left-1/2 w-auto min-w-full min-h-full max-w-none -translate-x-1/2 -translate-y-1/2">
+                <source src="./intro_video.mp4" type="video/mp4">
+            </video>
+            <div class="hero-overlay absolute inset-0 z-10"></div>
+            <div class="relative z-20 p-4">
+                <p class="text-slate-300 text-lg md:text-xl" style="font-family: 'Titillium Web', sans-serif;">TEAM Seriously_IDK presents</p>
+                <h1 class="hero-title text-4xl md:text-7xl font-bold text-white my-4">VEHICLE PLATOONING</h1>
+                <p class="max-w-3xl mx-auto text-slate-200 md:text-lg">RL based-Autonomous Vehicle Platooning with Fuel Reduction in CARLA</p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
+                    <button id="dashboardBtn" class="bg-red-600/80 hover:bg-red-600 text-white font-bold py-3 px-8 rounded-lg text-lg">Live Dashboard</button>
+                    <button id="techStackBtn" class="bg-slate-700/80 hover:bg-slate-700 text-white font-bold py-3 px-8 rounded-lg text-lg">Technology Stack</button>
+                </div>
+            </div>
+        </section>
+        
+        <div id="dashboardApp" class="hidden max-w-7xl mx-auto p-4"></div>
+        <section id="techStackSection" class="hidden max-w-7xl mx-auto p-4 sm:p-6 lg:p-8"></section>
+
+    </main>
+
+    <script>
+        // DOM Elements
+        const startOverlay = document.getElementById('startOverlay');
+        const backgroundAudio = document.getElementById('backgroundAudio');
+        const header = document.querySelector('header');
+        const homeBtn = document.getElementById('homeBtn');
+        const heroSection = document.getElementById('heroSection');
+        const dashboardBtn = document.getElementById('dashboardBtn');
+        const techStackBtn = document.getElementById('techStackBtn');
+        const dashboardApp = document.getElementById('dashboardApp');
+        const techStackSection = document.getElementById('techStackSection');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        
+        let charts = {};
+        let socket;
+
+        // Chart.js global config
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = 'rgba(51, 65, 85, 0.5)';
+        
+        startOverlay.addEventListener('click', () => {
+            startOverlay.classList.add('opacity-0');
+            backgroundAudio.volume = 0.3;
+            backgroundAudio.play().catch(e => console.warn("Audio playback interrupted:", e));
+            header.classList.remove('opacity-0');
+            heroSection.classList.remove('opacity-0');
+            setTimeout(() => { startOverlay.style.display = 'none'; }, 500);
+        }, { once: true });
+
+        function showSection(sectionToShow) {
+            [heroSection, dashboardApp, techStackSection].forEach(section => {
+                section.classList.toggle('hidden', section !== sectionToShow);
+                section.classList.toggle('animate-fade-in-up', section === sectionToShow);
+            });
+            connectionStatus.classList.toggle('hidden', sectionToShow !== dashboardApp);
+        }
+        
+        homeBtn.addEventListener('click', () => showSection(heroSection));
+        dashboardBtn.addEventListener('click', () => {
+            if (!document.getElementById('dashboard-content')) {
+                createDashboardContent();
+                initializeCharts();
+            }
+            showSection(dashboardApp);
+            if (!socket || socket.readyState === WebSocket.CLOSED) {
+                connectWebSocket();
+            }
+        });
+        techStackBtn.addEventListener('click', () => {
+            if (!document.getElementById('tech-stack-content')) createTechStackContent();
+             showSection(techStackSection);
+        });
+
+        // --- WebSocket Connection Logic (UPDATED FOR DEPLOYMENT) ---
+        function connectWebSocket() {
+            // This logic automatically determines the correct WebSocket URL
+            const wsUrl = window.location.protocol === 'https:' 
+                ? `wss://${window.location.host}` 
+                : 'ws://localhost:8080';
+            
+            console.log('[Client] Connecting to:', wsUrl);
+            socket = new WebSocket(wsUrl);
+
+            socket.onopen = () => updateConnectionStatus('Connected - Waiting for data', 'bg-yellow-500', true);
+            socket.onclose = () => {
+                updateConnectionStatus('Disconnected', 'bg-red-500', false);
+                setTimeout(() => {
+                    if (!dashboardApp.classList.contains('hidden')) connectWebSocket();
+                }, 5000);
+            };
+            socket.onerror = (error) => updateConnectionStatus('Error', 'bg-red-500', false);
+
+            // Updated onmessage handler to process data batches
+            socket.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'welcome') return;
+
+                    if (data.vehicles && Array.isArray(data.vehicles)) {
+                        updateConnectionStatus('Live - Receiving Data', 'bg-green-500', true);
+                        updateDashboardUI(data.vehicles); // Update UI with the new batch
+                    }
+                } catch (error) {
+                    console.error('[Client] Error parsing message:', error, 'Raw data:', event.data);
+                }
+            };
+        }
+
+        function updateConnectionStatus(text, color, isLive) {
+            statusText.textContent = text;
+            statusIndicator.className = `w-3 h-3 rounded-full ${color} ${isLive ? 'pulse-live' : ''}`;
+        }
+
+        // --- Real-time Dashboard Updates (UPDATED FOR BATCH DATA) ---
+        function updateDashboardUI(vehicles) {
+            if (vehicles.length === 0) return;
+            
+            // Update KPIs
+            const totalSpeed = vehicles.reduce((sum, v) => sum + (v.speed || 0), 0);
+            const totalFuel = vehicles.reduce((sum, v) => sum + (v.fuel_consumption || 0), 0);
+            const platoonCount = vehicles.filter(v => v.platooning_status === 'on').length;
+            
+            document.getElementById('avgSpeed').textContent = `${(totalSpeed / vehicles.length).toFixed(1)} km/h`;
+            document.getElementById('avgFuel').textContent = `${(totalFuel / vehicles.length).toFixed(2)} L/100km`;
+            document.getElementById('platoonEfficiency').textContent = `${((platoonCount / vehicles.length) * 100).toFixed(0)}%`;
+
+            // Update Charts
+            if (charts.speedFuelChart) {
+                const newLabel = new Date().toLocaleTimeString();
+                charts.speedFuelChart.data.labels.push(newLabel);
+                charts.speedFuelChart.data.datasets[0].data.push(totalSpeed / vehicles.length);
+                charts.speedFuelChart.data.datasets[1].data.push(totalFuel / vehicles.length);
+
+                if (charts.speedFuelChart.data.labels.length > 20) {
+                    charts.speedFuelChart.data.labels.shift();
+                    charts.speedFuelChart.data.datasets.forEach(dataset => dataset.data.shift());
+                }
+                charts.speedFuelChart.update('none');
+
+                charts.platooningChart.data.datasets[0].data = [platoonCount, vehicles.length - platoonCount];
+                charts.platooningChart.update('none');
+
+                charts.co2SpeedChart.data.datasets[0].data = vehicles.map(v => ({ x: v.speed, y: v.co2_emission }));
+                charts.co2SpeedChart.update('none');
+            }
+
+            // Update Table
+            const tableBody = document.getElementById('tableBody');
+            const sortedVehicles = vehicles.sort((a,b) => parseInt(a.vehicle_id) - parseInt(b.vehicle_id));
+            let tableHTML = '';
+            for (const v of sortedVehicles) {
+                tableHTML += `<tr class="border-b border-slate-800 hover:bg-slate-700/50">
+                    <td class="p-3">${v.vehicle_id}</td>
+                    <td class="p-3">${(v.speed || 0).toFixed(1)}</td>
+                    <td class="p-3">${(v.fuel_consumption || 0).toFixed(2)}</td>
+                    <td class="p-3">${v.platooning_status}</td>
+                    <td class="p-3">${(v.co2_emission || 0).toFixed(1)}</td>
+                </tr>`;
+            }
+            tableBody.innerHTML = tableHTML;
+        }
+
+        // --- Initial Dashboard Setup ---
+        function initializeCharts() {
+            const sharedOptions = { 
+                responsive: true, maintainAspectRatio: false, animation: { duration: 400 },
+                plugins: { legend: { labels: { color: '#e2e8f0' } } },
+                scales: {
+                    x: { ticks: { color: '#e2e8f0' }, grid: { color: 'rgba(51, 65, 85, 0.5)' } },
+                    y: { ticks: { color: '#e2e8f0' }, grid: { color: 'rgba(51, 65, 85, 0.5)' } }
+                }
+            };
+            
+            charts.speedFuelChart = new Chart('speedFuelChart', { type: 'line', data: { labels: [], datasets: [{ label: 'Avg Speed', data: [], borderColor: '#38bdf8' }, { label: 'Avg Fuel', data: [], borderColor: '#34d399' }] }, options: sharedOptions });
+            charts.platooningChart = new Chart('platooningChart', { type: 'doughnut', data: { labels: ['Platooning', 'Solo'], datasets: [{ data: [0, 1], backgroundColor: ['#22c55e', '#ef4444'], borderColor: '#0f172a'}] }, options: { ...sharedOptions, plugins: { legend: { position: 'bottom' }}}});
+            charts.co2SpeedChart = new Chart('co2SpeedChart', { type: 'scatter', data: { datasets: [{ label: 'CO2 vs Speed', data: [], backgroundColor: 'rgba(244, 63, 94, 0.6)' }] }, options: { ...sharedOptions, scales: { x: { title: { display: true, text: 'Speed'}}, y: { title: { display: true, text: 'CO2'}}}}});
+        }
+
+        function createDashboardContent() {
+            dashboardApp.innerHTML = `
+                <div id="dashboard-content">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="glass-card p-4"> <p class="text-sm text-slate-400">Average Speed</p> <p id="avgSpeed" class="text-2xl font-bold">-- km/h</p> </div>
+                        <div class="glass-card p-4"> <p class="text-sm text-slate-400">Avg. Fuel Use</p> <p id="avgFuel" class="text-2xl font-bold">-- L/100km</p> </div>
+                        <div class="glass-card p-4"> <p class="text-sm text-slate-400">Platooning Ratio</p> <p id="platoonEfficiency" class="text-2xl font-bold">--%</p> </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="glass-card p-6 rounded-xl"><h3 class="font-semibold mb-4">Real-time Avg Speed & Fuel</h3><div style="height:300px;"><canvas id="speedFuelChart"></canvas></div></div>
+                        <div class="glass-card p-6 rounded-xl"><h3 class="font-semibold mb-4">Platooning Status</h3><div style="height:300px; display:flex; justify-content:center; align-items:center;"><canvas id="platooningChart" style="max-width:250px;"></canvas></div></div>
+                    </div>
+                    <div class="glass-card p-6 rounded-xl mb-6"><h3 class="font-semibold mb-4">CO2 Emissions vs. Speed</h3><div style="height:300px;"><canvas id="co2SpeedChart"></canvas></div></div>
+                    <div class="glass-card p-6 rounded-xl"><h3 class="font-semibold mb-4">Live Data Log</h3><div class="overflow-auto max-h-96"><table class="min-w-full text-sm"><thead class="bg-slate-800/50"><tr><th class="p-3 text-left">ID</th><th class="p-3 text-left">Speed</th><th class="p-3 text-left">Fuel</th><th class="p-3 text-left">Status</th><th class="p-3 text-left">CO2</th></tr></thead><tbody id="tableBody"></tbody></table></div></div>
+                </div>`;
+        }
+
+        function createTechStackContent() {
+            techStackSection.innerHTML = `
+                <div id="tech-stack-content" class="text-center mb-12">
+                     <h2 class="text-4xl md:text-5xl font-bold text-white" style="font-family: 'Orbitron', sans-serif;">Technology Stack</h2>
+                     <p class="text-slate-400 mt-2">The core technologies used to build this application. Click a logo to learn more.</p>
+                </div>
+                <!-- Logos and descriptions would go here -->
+            `;
+        }
+        
+    </script>
+</body>
+</html>
+
